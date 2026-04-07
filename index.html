@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Compras A&B — Semanal · SJM</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --border: #dddbd4;
+    --border-strong: #bbb9b0;
+    --text: #1a1917;
+    --text-muted: #7a7872;
+    --accent: #c75c2f;
+    --accent-light: #fdf0eb;
+    --green: #2d7a4f;
+    --green-light: #eaf4ee;
+    --red: #b93a3a;
+    --red-light: #fdf0f0;
+    --input-bg: #fffef9;
+    --input-border: #ccc9be;
+    --input-focus: #c75c2f;
+    --header-bg: #1a1917;
+    --header-text: #f5f4f0;
+    --row-alt: #faf9f6;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 20px 60px;
+  }
+
+  .page-header {
+    max-width: 960px;
+    margin: 0 auto 28px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .logo-block h1 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+  .logo-block span {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .period-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .period-selector input[type="month"] {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    outline: none;
+    cursor: pointer;
+  }
+  .period-selector input[type="month"]:focus {
+    border-color: var(--input-focus);
+  }
+
+  .card {
+    max-width: 960px;
+    margin: 0 auto 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .card-title {
+    background: var(--header-bg);
+    color: var(--header-text);
+    padding: 12px 20px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+  }
+
+  /* ── RESUMO MENSAL ─────────────────── */
+  .resumo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  .resumo-row {
+    display: contents;
+  }
+  .resumo-cell {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  .resumo-cell:nth-child(even) { border-right: none; }
+  .resumo-cell .label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .resumo-cell .value {
+    font-family: 'DM Mono', monospace;
+    font-size: 17px;
+    font-weight: 500;
+  }
+  .resumo-cell .setor-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .tag-alimentos { background: #f0ebe3; color: #7a5c30; }
+  .tag-bebidas   { background: #e3ecf5; color: #2a5580; }
+
+  .positive { color: var(--green); }
+  .negative { color: var(--red); }
+  .neutral  { color: var(--text); }
+
+  /* ── TABELA SEMANAL ─────────────────── */
+  .weekly-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .weekly-table thead tr {
+    background: var(--header-bg);
+    color: var(--header-text);
+  }
+  .weekly-table thead th {
+    padding: 11px 14px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .weekly-table thead th:first-child,
+  .weekly-table thead th:nth-child(2) { text-align: left; }
+
+  .weekly-table tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .weekly-table tbody tr:nth-child(4n+1),
+  .weekly-table tbody tr:nth-child(4n+2) { background: var(--surface); }
+  .weekly-table tbody tr:nth-child(4n+3),
+  .weekly-table tbody tr:nth-child(4n+4) { background: var(--row-alt); }
+  .weekly-table tbody tr:last-child { border-bottom: none; }
+  .weekly-table tbody tr:hover { background: var(--accent-light) !important; }
+
+  .weekly-table td {
+    padding: 9px 14px;
+    font-size: 13px;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .weekly-table td:first-child {
+    text-align: left;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.4px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    width: 90px;
+  }
+  .weekly-table td:nth-child(2) {
+    text-align: left;
+    width: 110px;
+  }
+
+  /* Editable inputs */
+  .editable-input {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 5px;
+    padding: 5px 8px;
+    width: 110px;
+    text-align: right;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .editable-input:focus {
+    border-color: var(--input-focus);
+    box-shadow: 0 0 0 3px rgba(199,92,47,0.12);
+  }
+  .editable-input::-webkit-outer-spin-button,
+  .editable-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  /* Calculated cells */
+  .calc-cell {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .comp-cell {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+
+  /* Setor badge inline */
+  .setor-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .setor-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+  }
+  .dot-alimentos { background: #c4893a; }
+  .dot-bebidas   { background: #3a82c4; }
+
+  /* ── ACTIONS ─────────────────── */
+  .actions-bar {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 18px;
+    border-radius: 7px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-primary:hover { background: #b04e25; }
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+  }
+  .btn-secondary:hover { background: var(--bg); }
+
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--text);
+    color: white;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.25s;
+    pointer-events: none;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* CMV badges */
+  .cmv-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #f0ebe3;
+    color: #7a5c30;
+    margin-left: 6px;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="logo-block">
+    <h1>Budget Compras A&B</h1>
+    <span>Villa Seu Justino · Controle Semanal</span>
+  </div>
+  <div class="period-selector">
+    <span>Mês de referência:</span>
+    <input type="month" id="monthPicker">
+  </div>
+</div>
+
+<!-- RESUMO MENSAL -->
+<div class="card">
+  <div class="card-title"><span class="dot"></span>Consolidado Mensal</div>
+  <div class="resumo-grid">
+    <!-- ALIMENTOS -->
+    <div class="resumo-cell">
+      <div class="setor-tag tag-alimentos">🥩 Alimentos</div>
+      <div class="label">CMV Target</div>
+      <div class="value neutral" id="cmv-ali">25,0%</div>
+    </div>
+    <div class="resumo-cell">
+      <div class="setor-tag tag-bebidas">🍺 Bebidas</div>
+      <div class="label">CMV Target</div>
+      <div class="value neutral" id="cmv-beb">21,0%</div>
+    </div>
+    <div class="resumo-cell">
+      <div class="label">Fat. Mensal Acumulado</div>
+      <div class="value neutral" id="res-fat-ali">R$ 0,00</div>
+    </div>
+    <div class="resumo-cell">
+      <div class="label">Fat. Mensal Acumulado</div>
+      <div class="value neutral" id="res-fat-beb">R$ 0,00</div>
+    </div>
+    <div class="resumo-cell">
+      <div class="label">Budget Mensal</div>
+      <div class="value neutral" id="res-budget-ali">R$ 0,00</div>
+    </div>
+    <div class="resumo-cell">
+      <div class="label">Budget Mensal</div>
+      <div class="value neutral" id="res-budget-beb">R$ 0,00</div>
+    </div>
+    <div class="resumo-cell">
+      <div class="label">Custo Total (Cotações)</div>
+      <div class="value neutral" id="res-custo-ali">R$ 0,00</div>
+    </div>
+    <div class="resumo-cell">
+      <div class="label">Custo Total (Cotações)</div>
+      <div class="value neutral" id="res-custo-beb">R$ 0,00</div>
+    </div>
+    <div class="resumo-cell" style="border-bottom:none;">
+      <div class="label">Comparativo Budget × Compras</div>
+      <div class="value" id="res-comp-ali">R$ 0,00</div>
+    </div>
+    <div class="resumo-cell" style="border-bottom:none;">
+      <div class="label">Comparativo Budget × Compras</div>
+      <div class="value" id="res-comp-beb">R$ 0,00</div>
+    </div>
+  </div>
+</div>
+
+<!-- TABELA SEMANAL -->
+<div class="card">
+  <div class="card-title"><span class="dot"></span>Lançamento Semanal</div>
+  <table class="weekly-table">
+    <thead>
+      <tr>
+        <th>Semana</th>
+        <th>Setor</th>
+        <th>Fat. Semanal <br><small style="font-size:9px;opacity:.7">(ZIG – editável)</small></th>
+        <th>Budget <br><small style="font-size:9px;opacity:.7">(auto)</small></th>
+        <th>Cotação Semanal <br><small style="font-size:9px;opacity:.7">(editável)</small></th>
+        <th>Comparativo <br><small style="font-size:9px;opacity:.7">(auto)</small></th>
+      </tr>
+    </thead>
+    <tbody id="semanas-body">
+    </tbody>
+  </table>
+</div>
+
+<div class="actions-bar">
+  <button class="btn btn-secondary" onclick="limpar()">↺ Limpar tudo</button>
+  <button class="btn btn-primary" onclick="salvar()">💾 Salvar localmente</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG ─────────────────────────────
+const CMV_ALI = 0.25;
+const CMV_BEB = 0.21;
+const SEMANAS = 5;
+const SETORES = ['Alimentos', 'Bebidas'];
+
+// Data structure: rows[semana][setor] = {fat, cotacao}
+let data = {};
+
+function rowKey(s, setor) { return `s${s}_${setor}`; }
+
+function initData() {
+  for (let s = 1; s <= SEMANAS; s++) {
+    for (const setor of SETORES) {
+      const k = rowKey(s, setor);
+      if (!data[k]) data[k] = { fat: '', cotacao: '' };
+    }
+  }
+}
+
+// ── RENDER TABLE ───────────────────────
+function renderTable() {
+  const tbody = document.getElementById('semanas-body');
+  tbody.innerHTML = '';
+
+  for (let s = 1; s <= SEMANAS; s++) {
+    for (let si = 0; si < SETORES.length; si++) {
+      const setor = SETORES[si];
+      const k = rowKey(s, setor);
+      const isAli = setor === 'Alimentos';
+      const cmv = isAli ? CMV_ALI : CMV_BEB;
+
+      const tr = document.createElement('tr');
+
+      // Semana cell (only first setor row gets the label w/ rowspan-style)
+      const tdSem = document.createElement('td');
+      if (si === 0) {
+        tdSem.textContent = `Sem. ${s}`;
+        tdSem.rowSpan = 2; // not real rowspan but styled same
+      } else {
+        tdSem.textContent = '';
+        tdSem.style.borderTop = 'none';
+        tdSem.style.paddingTop = '0';
+      }
+      tr.appendChild(tdSem);
+
+      // Setor
+      const tdSetor = document.createElement('td');
+      tdSetor.innerHTML = `<span class="setor-inline">
+        <span class="setor-dot ${isAli ? 'dot-alimentos' : 'dot-bebidas'}"></span>
+        ${setor}
+      </span>`;
+      tr.appendChild(tdSetor);
+
+      // Faturamento (D) — editável
+      const tdFat = document.createElement('td');
+      const inFat = document.createElement('input');
+      inFat.type = 'number';
+      inFat.step = '0.01';
+      inFat.min = '0';
+      inFat.className = 'editable-input';
+      inFat.id = `fat_${k}`;
+      inFat.value = data[k].fat;
+      inFat.placeholder = '0,00';
+      inFat.addEventListener('input', () => { data[k].fat = inFat.value; recalc(); });
+      tdFat.appendChild(inFat);
+      tr.appendChild(tdFat);
+
+      // Budget (E) — calculado: D * CMV
+      const tdBudget = document.createElement('td');
+      tdBudget.id = `budget_${k}`;
+      tdBudget.className = 'calc-cell';
+      tr.appendChild(tdBudget);
+
+      // Cotação (F) — editável
+      const tdCot = document.createElement('td');
+      const inCot = document.createElement('input');
+      inCot.type = 'number';
+      inCot.step = '0.01';
+      inCot.min = '0';
+      inCot.className = 'editable-input';
+      inCot.id = `cot_${k}`;
+      inCot.value = data[k].cotacao;
+      inCot.placeholder = '0,00';
+      inCot.addEventListener('input', () => { data[k].cotacao = inCot.value; recalc(); });
+      tdCot.appendChild(inCot);
+      tr.appendChild(tdCot);
+
+      // Comparativo (G) — calculado: E - F
+      const tdComp = document.createElement('td');
+      tdComp.id = `comp_${k}`;
+      tr.appendChild(tdComp);
+
+      tbody.appendChild(tr);
+    }
+  }
+  recalc();
+}
+
+// ── RECALC ─────────────────────────────
+function fmt(v) {
+  return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function recalc() {
+  let totFatAli = 0, totFatBeb = 0;
+  let totCotAli = 0, totCotBeb = 0;
+
+  for (let s = 1; s <= SEMANAS; s++) {
+    for (const setor of SETORES) {
+      const k = rowKey(s, setor);
+      const isAli = setor === 'Alimentos';
+      const cmv = isAli ? CMV_ALI : CMV_BEB;
+
+      const fat = parseFloat(data[k].fat) || 0;
+      const cot = parseFloat(data[k].cotacao) || 0;
+      const budget = fat * cmv;
+      const comp = budget - cot;
+
+      // Update budget cell
+      const bEl = document.getElementById(`budget_${k}`);
+      if (bEl) bEl.textContent = fmt(budget);
+
+      // Update comp cell
+      const cEl = document.getElementById(`comp_${k}`);
+      if (cEl) {
+        cEl.textContent = fmt(comp);
+        cEl.className = 'comp-cell ' + (comp > 0 ? 'positive' : comp < 0 ? 'negative' : 'neutral');
+        cEl.style.background = comp > 0 ? 'var(--green-light)' : comp < 0 ? 'var(--red-light)' : '';
+      }
+
+      if (isAli) { totFatAli += fat; totCotAli += cot; }
+      else { totFatBeb += fat; totCotBeb += cot; }
+    }
+  }
+
+  // Consolidado mensal
+  const budgetAli = totFatAli * CMV_ALI;
+  const budgetBeb = totFatBeb * CMV_BEB;
+  const compAli   = budgetAli - totCotAli;
+  const compBeb   = budgetBeb - totCotBeb;
+
+  setRes('res-fat-ali',    totFatAli,  false);
+  setRes('res-fat-beb',    totFatBeb,  false);
+  setRes('res-budget-ali', budgetAli,  false);
+  setRes('res-budget-beb', budgetBeb,  false);
+  setRes('res-custo-ali',  totCotAli,  false);
+  setRes('res-custo-beb',  totCotBeb,  false);
+  setRes('res-comp-ali',   compAli,    true);
+  setRes('res-comp-beb',   compBeb,    true);
+}
+
+function setRes(id, value, colored) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = fmt(value);
+  if (colored) {
+    el.className = 'value ' + (value > 0 ? 'positive' : value < 0 ? 'negative' : 'neutral');
+  }
+}
+
+// ── SALVAR / CARREGAR ──────────────────
+function salvar() {
+  const month = document.getElementById('monthPicker').value;
+  const key = `budget_sjm_${month || 'geral'}`;
+  localStorage.setItem(key, JSON.stringify(data));
+  localStorage.setItem('budget_sjm_month', month);
+  showToast('✓ Dados salvos com sucesso!');
+}
+
+function carregar() {
+  const month = localStorage.getItem('budget_sjm_month') || '';
+  if (month) document.getElementById('monthPicker').value = month;
+  const key = `budget_sjm_${month || 'geral'}`;
+  const saved = localStorage.getItem(key);
+  if (saved) {
+    data = JSON.parse(saved);
+    // Sync inputs after render
+    setTimeout(() => {
+      for (let s = 1; s <= SEMANAS; s++) {
+        for (const setor of SETORES) {
+          const k = rowKey(s, setor);
+          const inFat = document.getElementById(`fat_${k}`);
+          const inCot = document.getElementById(`cot_${k}`);
+          if (inFat && data[k]) inFat.value = data[k].fat || '';
+          if (inCot && data[k]) inCot.value = data[k].cotacao || '';
+        }
+      }
+      recalc();
+    }, 50);
+  }
+}
+
+function limpar() {
+  if (!confirm('Limpar todos os valores preenchidos?')) return;
+  for (let s = 1; s <= SEMANAS; s++) {
+    for (const setor of SETORES) {
+      data[rowKey(s, setor)] = { fat: '', cotacao: '' };
+    }
+  }
+  renderTable();
+  showToast('Dados limpos.');
+}
+
+// Quando muda o mês, tenta carregar dados do período
+document.getElementById('monthPicker').addEventListener('change', (e) => {
+  initData();
+  const month = e.target.value;
+  const key = `budget_sjm_${month || 'geral'}`;
+  const saved = localStorage.getItem(key);
+  if (saved) {
+    data = JSON.parse(saved);
+  } else {
+    for (let s = 1; s <= SEMANAS; s++) {
+      for (const setor of SETORES) {
+        data[rowKey(s, setor)] = { fat: '', cotacao: '' };
+      }
+    }
+  }
+  renderTable();
+  showToast(saved ? `Dados de ${month} carregados.` : `Novo período: ${month}`);
+});
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── INIT ───────────────────────────────
+// Set current month default
+const now = new Date();
+const yy = now.getFullYear();
+const mm = String(now.getMonth() + 1).padStart(2, '0');
+document.getElementById('monthPicker').value = `${yy}-${mm}`;
+
+initData();
+renderTable();
+carregar();
+</script>
+</body>
+</html>
